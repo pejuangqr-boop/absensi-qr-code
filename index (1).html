@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e40af">
+<title>Absensi QR Siswa</title>
+<style>
+:root{
+  --primary:#1e40af; --primary-d:#1e3a8a; --primary-l:#dbeafe;
+  --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --ok:#15803d; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7;
+  --err:#b91c1c; --err-bg:#fee2e2; --info:#1d4ed8; --info-bg:#dbeafe;
+  --purple:#7e22ce; --purple-bg:#f3e8ff;
+  --radius:14px; --shadow:0 1px 3px rgba(15,23,42,.08),0 4px 14px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0 0 .5rem;line-height:1.25}
+h2{font-size:1.25rem} h3{font-size:1.05rem}
+a{color:var(--primary)}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* ---------- komponen dasar ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:0;border-radius:10px;padding:.6rem 1rem;font-weight:600;cursor:pointer;background:var(--primary);color:#fff;transition:.15s;min-height:42px}
+.btn:hover{background:var(--primary-d)} .btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.sec{background:#e2e8f0;color:var(--text)} .btn.sec:hover{background:#cbd5e1}
+.btn.ok{background:var(--ok)} .btn.danger{background:var(--err)}
+.btn.sm{padding:.35rem .7rem;min-height:34px;font-size:.85rem;border-radius:8px}
+.btn.block{width:100%}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem}
+.card + .card{margin-top:1rem}
+.grid{display:grid;gap:1rem}
+.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:1rem}
+.stat{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:.8rem .9rem;border-left:5px solid var(--primary)}
+.stat .n{font-size:1.6rem;font-weight:800;line-height:1.1}
+.stat .l{color:var(--muted);font-size:.8rem;margin-top:.15rem}
+.stat.ok{border-color:var(--ok)} .stat.warn{border-color:#f59e0b} .stat.err{border-color:var(--err)} .stat.info{border-color:#3b82f6} .stat.purple{border-color:#a855f7} .stat.gray{border-color:#94a3b8}
+label{display:block;font-weight:600;font-size:.85rem;margin:.7rem 0 .25rem}
+input[type=text],input[type=password],input[type=date],input[type=time],input[type=number],input[type=url],select,textarea{width:100%;padding:.6rem .75rem;border:1px solid #cbd5e1;border-radius:10px;background:#fff;min-height:42px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #93c5fd;border-color:var(--primary)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
+.row > *{flex:1 1 160px}
+.row > .btn{flex:0 0 auto}
+.toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.9rem}
+.toolbar > div{flex:1 1 150px;min-width:130px}
+.toolbar label{margin-top:0}
+.muted{color:var(--muted)} .small{font-size:.82rem}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
+th,td{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.88rem}
+td.wrap{white-space:normal;min-width:180px}
+th{background:#f8fafc;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:#475569;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+.empty{padding:1.5rem;text-align:center;color:var(--muted)}
+.badge{display:inline-block;padding:.12rem .55rem;border-radius:999px;font-size:.76rem;font-weight:700;background:#e2e8f0;color:#334155}
+.b-hadir,.b-aktif,.b-disetujui,.b-normal,.b-lengkap{background:var(--ok-bg);color:var(--ok)}
+.b-terlambat,.b-menunggu,.b-pulang-cepat,.b-belum-pulang{background:var(--warn-bg);color:var(--warn)}
+.b-sakit{background:var(--info-bg);color:var(--info)}
+.b-izin{background:var(--purple-bg);color:var(--purple)}
+.b-alfa,.b-nonaktif,.b-ditolak{background:var(--err-bg);color:var(--err)}
+.alert{padding:.7rem .9rem;border-radius:10px;font-size:.9rem;margin:.6rem 0}
+.alert.info{background:var(--info-bg);color:#1e3a8a} .alert.warn{background:var(--warn-bg);color:#78350f} .alert.err{background:var(--err-bg);color:#7f1d1d} .alert.ok{background:var(--ok-bg);color:#14532d}
+.seg{display:flex;gap:.4rem;flex-wrap:wrap}
+.seg label{display:inline-flex;align-items:center;gap:.4rem;margin:0;padding:.5rem .8rem;border:1px solid #cbd5e1;border-radius:10px;cursor:pointer;font-weight:600;background:#fff}
+.seg input{width:auto;min-height:0;margin:0}
+.seg label:has(input:checked){background:var(--primary-l);border-color:var(--primary);color:var(--primary-d)}
+.progress{position:fixed;left:0;top:0;height:3px;width:0;background:#f59e0b;z-index:100;transition:width .3s}
+.progress.on{width:70%}
+
+/* ---------- login ---------- */
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem;background:linear-gradient(135deg,#1e3a8a,#2563eb 55%,#38bdf8)}
+.login-box{width:100%;max-width:410px;background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:1.6rem}
+.login-logo{width:60px;height:60px;border-radius:16px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.9rem;margin:0 auto .6rem;overflow:hidden}
+.login-logo img,.brand .logo img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
+.login-loc{text-align:center;font-size:.8rem;color:var(--muted);margin:-.4rem 0 .8rem}
+.brand .logo{overflow:hidden;flex:none}
+.brand span{min-width:0;word-break:break-word;line-height:1.15;font-size:.95rem}
+.grid > .card{margin-top:0}
+.hd,.pc-head{display:flex;align-items:center;justify-content:center;gap:10px}
+.hd img,.pc-head img{width:36px;height:36px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;flex:none}
+.hd .sch,.pc-head .sch{font-size:.72em;font-weight:600;letter-spacing:0;opacity:.92}
+.pc-foot{font-size:10px;color:#475569;padding:0 10px 8px;text-align:center}
+.logo-row{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+.logo-prev{width:96px;height:96px;border:1px dashed #cbd5e1;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#f8fafc;overflow:hidden;text-align:center;flex:none}
+.logo-prev img{max-width:100%;max-height:100%;object-fit:contain}
+.mapframe{width:100%;height:260px;border:0;border-radius:12px;background:#e2e8f0}
+.login-box h1{text-align:center;font-size:1.35rem}
+.login-box .sub{text-align:center;color:var(--muted);margin-bottom:1rem;font-size:.9rem}
+.role-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;background:#f1f5f9;padding:.3rem;border-radius:12px;margin-bottom:.4rem}
+.role-tabs button{border:0;background:transparent;padding:.55rem;border-radius:9px;font-weight:700;color:var(--muted);cursor:pointer}
+.role-tabs button.on{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pw-wrap{position:relative}
+.pw-wrap button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;padding:.4rem .5rem;font-size:1rem}
+.check{display:flex;align-items:center;gap:.5rem;font-weight:500;margin:.7rem 0}
+.check input{width:auto;min-height:0}
+details.api{margin-top:1rem;font-size:.85rem;color:var(--muted)}
+details.api summary{cursor:pointer}
+
+/* ---------- layout app ---------- */
+#app{display:flex;min-height:100vh}
+#sidebar{width:262px;background:#0f172a;color:#cbd5e1;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:50;transition:transform .2s}
+.brand{display:flex;align-items:center;gap:.6rem;padding:1rem 1.1rem;color:#fff;font-weight:800;font-size:1.05rem}
+.brand .logo{width:36px;height:36px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center}
+.acct{margin:.2rem .9rem 1rem;padding:.75rem;border-radius:12px;background:#1e293b}
+.acct .nm{color:#fff;font-weight:700;word-break:break-word}
+.acct .rl{display:inline-block;margin-top:.3rem;font-size:.72rem;padding:.1rem .5rem;border-radius:99px;background:var(--primary);color:#fff;font-weight:700}
+.acct .id{font-size:.78rem;color:#94a3b8;margin-top:.25rem}
+#nav{flex:1;overflow-y:auto;padding:0 .6rem}
+#nav button{display:flex;align-items:center;gap:.7rem;width:100%;border:0;background:transparent;color:#cbd5e1;padding:.7rem .8rem;border-radius:10px;cursor:pointer;font-weight:600;text-align:left;margin-bottom:.15rem}
+#nav button:hover{background:#1e293b}
+#nav button.on{background:var(--primary);color:#fff}
+.side-foot{padding:.9rem}
+.side-foot .btn{width:100%;background:#334155}
+.main{flex:1;margin-left:262px;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.7rem;padding:.65rem 1rem;padding-top:calc(.65rem + env(safe-area-inset-top))}
+.topbar h2{margin:0;font-size:1.1rem;flex:1}
+.burger{display:none;border:0;background:#f1f5f9;border-radius:10px;width:42px;height:42px;font-size:1.3rem;cursor:pointer}
+.chip{font-size:.82rem;color:var(--muted);text-align:right;line-height:1.2}
+.chip b{display:block;color:var(--text)}
+#view{padding:1rem;max-width:1180px;width:100%;margin:0 auto}
+#overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:45}
+
+@media (max-width:860px){
+  #sidebar{transform:translateX(-100%)}
+  body.menu-open #sidebar{transform:none}
+  body.menu-open #overlay{display:block}
+  .main{margin-left:0}
+  .burger{display:block}
+  .cols-2{grid-template-columns:1fr}
+  #view{padding:.75rem}
+  .chip{display:none}
+}
+
+/* ---------- kartu QR ---------- */
+.idcard{max-width:420px;margin:0 auto;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+.idcard .hd{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:.8rem 1rem;font-weight:800;letter-spacing:.04em;text-align:center}
+.idcard .bd{padding:1.1rem;text-align:center}
+.idcard .qr{display:inline-block;padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.idcard .qr canvas,.idcard .qr img{display:block;max-width:100%;height:auto}
+.idcard .nm{font-size:1.2rem;font-weight:800;margin-top:.7rem}
+.idcard .meta{color:var(--muted);margin-top:.1rem}
+
+/* ---------- scan ---------- */
+#qrReader{width:100%;max-width:520px;margin:.6rem auto;border-radius:14px;overflow:hidden;background:#0f172a;min-height:240px}
+#qrReader video{width:100%!important;display:block}
+.scan-result{border-radius:14px;padding:1rem;margin:.8rem 0;border:2px solid}
+.scan-result.ok{background:var(--ok-bg);border-color:#86efac}
+.scan-result.warn{background:var(--warn-bg);border-color:#fcd34d}
+.scan-result.err{background:var(--err-bg);border-color:#fca5a5}
+.scan-result .t{font-weight:800;font-size:1.05rem}
+.scan-result .nm{font-size:1.35rem;font-weight:800;margin:.2rem 0}
+.scan-result dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;margin:.4rem 0 0}
+.scan-result dt{color:#475569} .scan-result dd{margin:0;font-weight:700}
+
+/* ---------- toast & modal ---------- */
+#toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:.4rem;align-items:center;width:min(92vw,440px)}
+.toast{padding:.7rem 1rem;border-radius:12px;color:#fff;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);width:100%;animation:up .2s}
+.toast.ok{background:#15803d}.toast.err{background:#b91c1c}.toast.info{background:#1e40af}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:150;align-items:center;justify-content:center;padding:1rem}
+#modal.show{display:flex}
+.modal-box{background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:1.1rem}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem}
+.modal-head button{border:0;background:#f1f5f9;border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:1rem}
+.modal-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;flex-wrap:wrap}
+
+/* ---------- pengajuan ---------- */
+.izin-item{border:1px solid var(--line);border-radius:12px;padding:.8rem;margin-top:.7rem;background:#fff}
+.izin-item .top{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:center}
+.izin-item .acts{display:flex;gap:.4rem;margin-top:.6rem;flex-wrap:wrap}
+
+/* ---------- kartu massal ---------- */
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem;margin-top:.8rem}
+.cardgrid img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
+
+/* ---------- cetak ---------- */
+#printArea{display:none}
+.pcard{border:1.5px solid #1e40af;border-radius:10px;overflow:hidden;break-inside:avoid;background:#fff;width:100%}
+.pc-head{background:#1e40af;color:#fff;text-align:center;font-weight:800;letter-spacing:.05em;padding:6px;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc-body{display:flex;align-items:center;gap:10px;padding:10px}
+.pc-info{flex:1;min-width:0}
+.pc-name{font-weight:800;font-size:15px;word-break:break-word}
+.pc-nis{font-size:12px;color:#334155;margin-top:3px}
+.pc-body img{width:34mm;height:34mm}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:grid!important;grid-template-columns:repeat(2,1fr);gap:8mm}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="loginScreen">
+  <form class="login-box" id="loginForm" autocomplete="on">
+    <div class="login-logo" id="loginLogo">📷</div>
+    <h1 id="loginTitle">Absensi QR Siswa</h1>
+    <div class="sub" id="loginSub">Masuk untuk melanjutkan</div>
+    <div class="login-loc" id="loginLoc" hidden></div>
+    <div class="role-tabs" id="roleTabs">
+      <button type="button" data-role="Siswa" class="on">Siswa</button>
+      <button type="button" data-role="Guru">Guru</button>
+      <button type="button" data-role="Admin">Admin</button>
+    </div>
+    <label for="loginId" id="loginIdLabel">NIS / NISN</label>
+    <input type="text" id="loginId" autocomplete="username" autocapitalize="off" autocorrect="off" required>
+    <label for="loginPw">Password / PIN</label>
+    <div class="pw-wrap">
+      <input type="password" id="loginPw" autocomplete="current-password" required>
+      <button type="button" id="pwToggle" aria-label="Tampilkan password">👁</button>
+    </div>
+    <label class="check"><input type="checkbox" id="rememberMe" checked> Ingat saya di perangkat ini</label>
+    <div id="loginError" class="alert err" hidden></div>
+    <button class="btn block" id="loginBtn" type="submit">Masuk</button>
+    <details class="api" id="apiBox">
+      <summary>⚙ Atur URL API (Web App Apps Script)</summary>
+      <label for="apiUrl">URL Web App (berakhiran /exec)</label>
+      <input type="url" id="apiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <button type="button" class="btn sec sm" id="saveApiUrl" style="margin-top:.5rem">Simpan URL</button>
+    </details>
+  </form>
+</div>
+
+<!-- ===================== APLIKASI ===================== -->
+<div id="app" hidden>
+  <aside id="sidebar">
+    <div class="brand"><div class="logo" id="brandLogo">📷</div> <span id="brandName">Absensi QR</span></div>
+    <div class="acct">
+      <div class="nm" id="acctName">-</div>
+      <span class="rl" id="acctRole">-</span>
+      <div class="id" id="acctId">-</div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><button class="btn" id="logoutBtn">⎋ Keluar</button></div>
+  </aside>
+  <div id="overlay"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burger" aria-label="Menu">☰</button>
+      <h2 id="pageTitle">Dashboard</h2>
+      <div class="chip"><b id="chipName">-</b><span id="chipRole">-</span></div>
+      <button class="btn sec sm" id="logoutTop">Keluar</button>
+    </header>
+    <main id="view"></main>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="modal"><div class="modal-box"><div class="modal-head"><h3 id="modalTitle"></h3><button id="modalClose" aria-label="Tutup">✕</button></div><div id="modalBody"></div></div></div>
+<div id="printArea"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+/* ============================================================
+ *  KONFIGURASI
+ *  Ganti nilai di bawah dengan URL Web App hasil deploy Apps Script,
+ *  ATAU isi lewat menu "Atur URL API" di halaman login.
+ * ============================================================ */
+var DEFAULT_API_URL = 'PASTE_URL_WEB_APP_DI_SINI';
+
+/* ============================================================
+ *  UTILITAS
+ * ============================================================ */
+var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function $(s, r){ return (r || document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function localToday(){ var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function ssGet(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }
+function ssSet(k, v){ try { sessionStorage.setItem(k, v); } catch(e){} }
+function ssDel(k){ try { sessionStorage.removeItem(k); } catch(e){} }
+
+function toast(msg, type){
+  var t = document.createElement('div');
+  t.className = 'toast ' + (type || 'info');
+  t.textContent = msg;
+  $('#toast').appendChild(t);
+  setTimeout(function(){ if (t.parentNode) t.parentNode.removeChild(t); }, type === 'err' ? 5000 : 3200);
+}
+
+var busyCount = 0;
+function setBusy(on){
+  busyCount += on ? 1 : -1;
+  if (busyCount < 0) busyCount = 0;
+  $('#progress').classList.toggle('on', busyCount > 0);
+}
+
+function statusBadge(s){
+  if (!s) return '<span class="muted">-</span>';
+  return '<span class="badge b-' + esc(String(s).toLowerCase().replace(/\s+/g, '-')) + '">' + esc(s) + '</span>';
+}
+
+function monthOptions(sel){
+  return BULAN.map(function(n, i){ return '<option value="' + (i + 1) + '"' + (i + 1 === sel ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+}
+function yearOptions(sel){
+  var y = new Date().getFullYear(), out = '';
+  for (var i = y - 3; i <= y + 1; i++) out += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + i + '</option>';
+  return out;
+}
+
+function openModal(title, html, onReady){
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = html;
+  $('#modal').classList.add('show');
+  if (onReady) onReady($('#modalBody'));
+}
+function closeModal(){ $('#modal').classList.remove('show'); $('#modalBody').innerHTML = ''; }
+
+function downloadBlob(content, mime, filename){
+  var blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1500);
+}
+
+function exportCSV(filename, headers, rows){
+  var lines = [headers].concat(rows).map(function(r){
+    return r.map(function(c){ return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+  });
+  downloadBlob('\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8', filename);
+}
+
+function exportExcel(filename, title, headers, rows, textCols){
+  textCols = textCols || [];
+  var h = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>';
+  h += '<table border="1"><tr><td colspan="' + headers.length + '"><b>' + esc(title) + '</b></td></tr><tr>';
+  headers.forEach(function(x){ h += '<th style="background:#1e40af;color:#fff">' + esc(x) + '</th>'; });
+  h += '</tr>';
+  rows.forEach(function(r){
+    h += '<tr>';
+    r.forEach(function(c, i){
+      h += '<td' + (textCols.indexOf(i) > -1 ? ' style="mso-number-format:\'\\@\'"' : '') + '>' + esc(c) + '</td>';
+    });
+    h += '</tr>';
+  });
+  h += '</table></body></html>';
+  downloadBlob(h, 'application/vnd.ms-excel;charset=utf-8', filename);
+}
+
+/* ============================================================
+ *  API
+ * ============================================================ */
+var session = null; // { token, user }
+
+function getApiUrl(){
+  var s = (lsGet('absensi_api_url') || '').trim();
+  return s || DEFAULT_API_URL;
+}
+
+function api(action, data){
+  var url = getApiUrl();
+  if (!url || url.indexOf('PASTE_') === 0) {
+    return Promise.reject(new Error('URL API belum diatur. Buka "Atur URL API" di halaman login.'));
+  }
+  var body = Object.assign({ action: action, token: session ? session.token : '' }, data || {});
+  setBusy(true);
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body),
+    redirect: 'follow'
+  }).catch(function(){
+    throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet dan URL API.');
+  }).then(function(res){
+    return res.json().catch(function(){
+      throw new Error('Respons server tidak valid. Pastikan Web App di-deploy dengan akses "Anyone" dan URL berakhiran /exec.');
+    });
+  }).then(function(json){
+    if (!json.ok) {
+      var err = new Error(json.message || 'Terjadi kesalahan.');
+      err.code = json.code;
+      if (json.code === 'AUTH') { doLogout(true); }
+      throw err;
+    }
+    return json;
+  }).then(function(r){ setBusy(false); return r; }, function(e){ setBusy(false); throw e; });
+}
+
+/* ============================================================
+ *  SESI & LOGIN
+ * ============================================================ */
+/* ============================================================
+ *  BRANDING SEKOLAH (nama, logo, lokasi)
+ * ============================================================ */
+var LOGO_MAX = 44000; // karakter data-URL (batas server 45.000)
+var branding = { nama: '', alamat: '', lat: '', lng: '', logo: '' };
+var brandImg = null;
+
+function brandFromSettings(s){
+  return { nama: s.Nama_Sekolah || '', alamat: s.Alamat_Sekolah || '', lat: s.Latitude || '', lng: s.Longitude || '', logo: s.Logo_Data || '' };
+}
+
+function mapsUrl(){
+  if (branding.lat && branding.lng) return 'https://www.google.com/maps?q=' + encodeURIComponent(branding.lat + ',' + branding.lng);
+  if (branding.alamat) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(branding.alamat);
+  return '';
+}
+
+function cardHeadHtml(){
+  var img = branding.logo ? '<img alt="" src="' + esc(branding.logo) + '">' : '';
+  return img + '<div style="text-align:center">KARTU ABSENSI SISWA' + (branding.nama ? '<div class="sch">' + esc(branding.nama) + '</div>' : '') + '</div>';
+}
+
+function applyBranding(){
+  var logoHtml = branding.logo ? '<img alt="Logo sekolah" src="' + esc(branding.logo) + '">' : '📷';
+  $('#loginLogo').innerHTML = logoHtml;
+  $('#brandLogo').innerHTML = logoHtml;
+  $('#loginTitle').textContent = branding.nama || 'Absensi QR Siswa';
+  $('#loginSub').textContent = branding.nama ? 'Sistem Absensi QR Code Siswa' : 'Masuk untuk melanjutkan';
+  $('#brandName').textContent = branding.nama || 'Absensi QR';
+  document.title = (branding.nama ? branding.nama + ' — ' : '') + 'Absensi QR Siswa';
+  var loc = $('#loginLoc'), url = mapsUrl();
+  if (branding.alamat || url) {
+    loc.hidden = false;
+    loc.innerHTML = (branding.alamat ? '📍 ' + esc(branding.alamat) : '') + (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Lihat di peta</a>' : '');
+  } else { loc.hidden = true; loc.innerHTML = ''; }
+  if (branding.logo) {
+    var l = document.querySelector('link[rel=icon]');
+    if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+    l.href = branding.logo;
+  }
+  brandImg = null;
+  if (branding.logo) {
+    var im = new Image();
+    im.onload = function(){ brandImg = im; };
+    im.src = branding.logo;
+  }
+}
+
+function setBranding(b){
+  branding = { nama: b.nama || '', alamat: b.alamat || '', lat: b.lat || '', lng: b.lng || '', logo: b.logo || '' };
+  lsSet('absensi_branding', JSON.stringify(branding));
+  applyBranding();
+}
+
+function loadBranding(){
+  var raw = lsGet('absensi_branding');
+  if (raw) { try { branding = JSON.parse(raw); applyBranding(); } catch(e){} }
+  api('publicInfo').then(function(r){ setBranding(r.sekolah); }).catch(function(){});
+}
+
+/** Memperkecil gambar logo agar muat di satu sel Google Sheets. */
+function compressLogo(file){
+  return new Promise(function(resolve, reject){
+    var rd = new FileReader();
+    rd.onerror = function(){ reject(new Error('Gagal membaca file gambar.')); };
+    rd.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ reject(new Error('File bukan gambar yang valid.')); };
+      img.onload = function(){
+        if (!img.width || !img.height) return reject(new Error('Ukuran gambar tidak terbaca. Gunakan PNG atau JPG.'));
+        var tries = [['image/png', 256], ['image/png', 192], ['image/png', 128], ['image/jpeg', 256, 0.85], ['image/jpeg', 192, 0.7], ['image/jpeg', 128, 0.6], ['image/jpeg', 96, 0.5]];
+        for (var i = 0; i < tries.length; i++) {
+          var t = tries[i];
+          var sc = Math.min(1, t[1] / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          var x = c.getContext('2d');
+          if (t[0] === 'image/jpeg') { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); }
+          x.drawImage(img, 0, 0, w, h);
+          var d = c.toDataURL(t[0], t[2]);
+          if (d.indexOf('data:' + t[0]) === 0 && d.length <= LOGO_MAX) return resolve(d);
+        }
+        reject(new Error('Gambar terlalu kompleks untuk disimpan. Gunakan logo yang lebih sederhana atau lebih kecil.'));
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+
+var loginRole = 'Siswa';
+
+function saveSession(remember){
+  var raw = JSON.stringify(session);
+  if (remember) { lsSet('absensi_session', raw); ssDel('absensi_session'); }
+  else { ssSet('absensi_session', raw); lsDel('absensi_session'); }
+}
+function loadSession(){
+  var raw = ssGet('absensi_session') || lsGet('absensi_session');
+  if (!raw) return null;
+  try { var s = JSON.parse(raw); return (s && s.token && s.user) ? s : null; } catch(e){ return null; }
+}
+function clearSession(){ lsDel('absensi_session'); ssDel('absensi_session'); session = null; }
+
+function setLoginRole(role){
+  loginRole = role;
+  $$('#roleTabs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-role') === role); });
+  $('#loginIdLabel').textContent = role === 'Siswa' ? 'NIS / NISN' : (role === 'Guru' ? 'NIP / Username Guru' : 'Username / ID Admin');
+}
+
+function doLogout(silent){
+  stopScan();
+  clearSession();
+  $('#app').hidden = true;
+  $('#loginScreen').hidden = false;
+  $('#loginPw').value = '';
+  document.body.classList.remove('menu-open');
+  if (silent === true) toast('Sesi berakhir. Silakan login kembali.', 'info');
+}
+
+function showApp(){
+  $('#loginScreen').hidden = true;
+  $('#app').hidden = false;
+  var u = session.user;
+  $('#acctName').textContent = u.nama;
+  $('#acctRole').textContent = u.role;
+  $('#acctId').textContent = (u.role === 'Siswa' ? 'NIS: ' : 'ID: ') + u.id;
+  $('#chipName').textContent = u.nama;
+  $('#chipRole').textContent = u.role;
+  buildNav();
+}
+
+/* ============================================================
+ *  NAVIGASI
+ * ============================================================ */
+var MENU_GURU = [
+  { id: 'harian', label: 'Rekap Hari Ini', icon: '📊' },
+  { id: 'scan', label: 'Scan QR Code', icon: '📷' },
+  { id: 'manual', label: 'Input Manual', icon: '✍️' },
+  { id: 'siswa', label: 'Data Siswa', icon: '🎓' },
+  { id: 'verifikasi', label: 'Verifikasi Izin/Sakit', icon: '✅' },
+  { id: 'bulanan', label: 'Rekap Bulanan', icon: '🗓️' }
+];
+var MENUS = {
+  Siswa: [
+    { id: 'kartu', label: 'Kartu QR Saya', icon: '🪪' },
+    { id: 'riwayat', label: 'Riwayat Absensi', icon: '🕘' },
+    { id: 'izin', label: 'Pengajuan Izin/Sakit', icon: '📝' }
+  ],
+  Guru: MENU_GURU,
+  Admin: MENU_GURU.concat([
+    { id: 'akun', label: 'Manajemen Akun', icon: '👥' },
+    { id: 'kartumassal', label: 'Generator & Cetak Kartu QR', icon: '🖨️' },
+    { id: 'settings', label: 'Pengaturan Sistem', icon: '⚙️' }
+  ])
+};
+var VIEWS = {};
+var currentView = '';
+
+function buildNav(){
+  var menu = MENUS[session.user.role] || [];
+  $('#nav').innerHTML = menu.map(function(m){
+    return '<button data-view="' + m.id + '"><span>' + m.icon + '</span><span>' + esc(m.label) + '</span></button>';
+  }).join('');
+  var first = menu[0].id;
+  var h = (location.hash || '').replace('#/', '');
+  var ok = menu.some(function(m){ return m.id === h; });
+  navigate(ok ? h : first);
+}
+
+function navigate(id){
+  var menu = MENUS[session.user.role] || [];
+  var m = menu.filter(function(x){ return x.id === id; })[0];
+  if (!m) return;
+  stopScan();
+  currentView = id;
+  try { history.replaceState(null, '', '#/' + id); } catch(e){}
+  $$('#nav button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view') === id); });
+  $('#pageTitle').textContent = m.label;
+  document.body.classList.remove('menu-open');
+  window.scrollTo(0, 0);
+  var v = $('#view');
+  v.innerHTML = '<div class="card empty">Memuat…</div>';
+  Promise.resolve().then(function(){ return VIEWS[id](v); }).catch(function(e){
+    if (e.code === 'AUTH') return;
+    v.innerHTML = '<div class="card"><div class="alert err">' + esc(e.message) + '</div><button class="btn sec" id="retryView">Coba lagi</button></div>';
+    var rb = $('#retryView'); if (rb) rb.onclick = function(){ navigate(id); };
+  });
+}
+
+/* ============================================================
+ *  QR UTIL
+ * ============================================================ */
+function makeQrCanvas(text, size){
+  var holder = document.createElement('div');
+  holder.style.cssText = 'position:fixed;left:-9999px;top:0';
+  document.body.appendChild(holder);
+  new QRCode(holder, { text: String(text), width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+  var src = holder.querySelector('canvas');
+  var out = document.createElement('canvas');
+  out.width = size; out.height = size;
+  out.getContext('2d').drawImage(src, 0, 0, size, size);
+  document.body.removeChild(holder);
+  return out;
+}
+
+function fitText(ctx, text, maxW){
+  if (ctx.measureText(text).width <= maxW) return text;
+  var t = text;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+
+function drawCard(nis, nama){
+  var W = 720, H = 440;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#1e40af'; x.fillRect(0, 0, W, 90);
+  var tx = W / 2;
+  if (brandImg) {
+    x.fillStyle = '#ffffff'; x.fillRect(16, 14, 62, 62);
+    var sc = Math.min(54 / brandImg.width, 54 / brandImg.height);
+    var iw = brandImg.width * sc, ih = brandImg.height * sc;
+    x.drawImage(brandImg, 16 + (62 - iw) / 2, 14 + (62 - ih) / 2, iw, ih);
+    tx = 90 + (W - 90) / 2;
+  }
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = 'bold 28px Arial, sans-serif';
+  x.fillText('KARTU ABSENSI SISWA', tx, branding.nama ? 32 : 45);
+  if (branding.nama) { x.font = '600 19px Arial, sans-serif'; x.fillText(fitText(x, branding.nama, W - 130), tx, 62); }
+  var qr = makeQrCanvas(nis, 280);
+  x.fillStyle = '#ffffff'; x.fillRect(W - 340, 110, 300, 300);
+  x.strokeStyle = '#cbd5e1'; x.lineWidth = 2; x.strokeRect(W - 340, 110, 300, 300);
+  x.drawImage(qr, W - 330, 120, 280, 280);
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#64748b'; x.font = '20px Arial, sans-serif'; x.fillText('Nama', 40, 160);
+  x.fillStyle = '#0f172a'; x.font = 'bold 32px Arial, sans-serif';
+  x.fillText(fitText(x, nama, W - 400), 40, 202);
+  x.fillStyle = '#64748b'; x.font = '20px Arial, sans-serif'; x.fillText('NIS / NISN', 40, 262);
+  x.fillStyle = '#0f172a'; x.font = 'bold 36px Arial, sans-serif'; x.fillText(fitText(x, String(nis), W - 400), 40, 306);
+  x.fillStyle = '#64748b'; x.font = '16px Arial, sans-serif';
+  x.fillText('Tunjukkan QR Code ini saat', 40, 356);
+  x.fillText('absen masuk & pulang.', 40, 378);
+  if (branding.alamat) { x.font = '14px Arial, sans-serif'; x.fillText(fitText(x, branding.alamat, W - 400), 40, 404); }
+  x.fillStyle = '#1e40af'; x.fillRect(0, H - 12, W, 12);
+  return c;
+}
+
+function downloadCanvas(canvas, filename){
+  canvas.toBlob(function(b){ if (b) downloadBlob(b, 'image/png', filename); }, 'image/png');
+}
+function safeName(s){ return String(s).replace(/[^a-zA-Z0-9_\-]+/g, '_'); }
+
+function printCards(list){
+  var html = list.map(function(it){
+    var qr = makeQrCanvas(it.nis, 300).toDataURL('image/png');
+    return '<div class="pcard"><div class="pc-head">' + cardHeadHtml() + '</div><div class="pc-body"><div class="pc-info"><div class="pc-name">' + esc(it.nama) + '</div><div class="pc-nis">NIS: ' + esc(it.nis) + '</div></div><img alt="QR" src="' + qr + '"></div>' + (branding.alamat ? '<div class="pc-foot">' + esc(branding.alamat) + '</div>' : '') + '</div>';
+  }).join('');
+  var pa = $('#printArea');
+  pa.innerHTML = html;
+  var imgs = $$('img', pa), left = imgs.length;
+  var go = function(){ window.print(); };
+  if (!left) return go();
+  var done = function(){ left--; if (left <= 0) setTimeout(go, 150); };
+  imgs.forEach(function(im){ if (im.complete) done(); else { im.onload = done; im.onerror = done; } });
+}
+window.addEventListener('afterprint', function(){ $('#printArea').innerHTML = ''; });
+
+/* ============================================================
+ *  VIEW: SISWA — KARTU QR
+ * ============================================================ */
+VIEWS.kartu = function(v){
+  var u = session.user;
+  v.innerHTML =
+    '<div class="card"><div class="idcard"><div class="hd">' + cardHeadHtml() + '</div><div class="bd">' +
+    '<div class="qr" id="qrBox"></div>' +
+    '<div class="nm">' + esc(u.nama) + '</div>' +
+    '<div class="meta">NIS/NISN: <b>' + esc(u.id) + '</b></div>' +
+    '<div style="margin-top:.4rem">Status Akun: ' + statusBadge('Aktif') + '</div>' +
+    '</div></div>' +
+    '<div class="row" style="justify-content:center;margin-top:1rem">' +
+    '<button class="btn" id="dlCard">⬇ Unduh Kartu (PNG)</button>' +
+    '<button class="btn sec" id="dlQr">⬇ Unduh QR Saja</button>' +
+    '<button class="btn sec" id="prCard">🖨 Cetak Kartu</button></div>' +
+    '<p class="muted small" style="text-align:center">Tunjukkan QR Code ini kepada Guru saat absen masuk dan pulang.</p></div>';
+  var qr = makeQrCanvas(u.id, 240);
+  $('#qrBox').appendChild(qr);
+  $('#dlCard').onclick = function(){ downloadCanvas(drawCard(u.id, u.nama), 'Kartu_' + safeName(u.id) + '.png'); };
+  $('#dlQr').onclick = function(){ downloadCanvas(makeQrCanvas(u.id, 600), 'QR_' + safeName(u.id) + '.png'); };
+  $('#prCard').onclick = function(){ printCards([{ nis: u.id, nama: u.nama }]); };
+};
+
+/* ============================================================
+ *  VIEW: SISWA — RIWAYAT
+ * ============================================================ */
+VIEWS.riwayat = function(v){
+  var now = new Date();
+  v.innerHTML =
+    '<div class="card"><div class="toolbar">' +
+    '<div><label>Bulan</label><select id="rwBulan">' + monthOptions(now.getMonth() + 1) + '</select></div>' +
+    '<div><label>Tahun</label><select id="rwTahun">' + yearOptions(now.getFullYear()) + '</select></div>' +
+    '<div><label>Cari tanggal / status</label><input type="text" id="rwCari" placeholder="mis. 2026-11-05 atau Terlambat"></div>' +
+    '<div style="flex:0 0 auto"><button class="btn" id="rwMuat">Tampilkan</button></div></div>' +
+    '<div id="rwStats"></div><div id="rwTable"></div></div>';
+  var data = null;
+  function paint(){
+    if (!data) return;
+    var s = data.stats;
+    $('#rwStats').innerHTML = '<div class="stats">' +
+      '<div class="stat ok"><div class="n">' + s.hadir + '</div><div class="l">Hadir</div></div>' +
+      '<div class="stat warn"><div class="n">' + s.terlambat + '</div><div class="l">Terlambat</div></div>' +
+      '<div class="stat info"><div class="n">' + s.sakit + '</div><div class="l">Sakit</div></div>' +
+      '<div class="stat purple"><div class="n">' + s.izin + '</div><div class="l">Izin</div></div>' +
+      '<div class="stat err"><div class="n">' + s.alfa + '</div><div class="l">Alfa</div></div>' +
+      '<div class="stat"><div class="n">' + s.persen + '%</div><div class="l">Kehadiran (dari ' + data.hariEfektif + ' hari efektif)</div></div></div>';
+    var q = $('#rwCari').value.trim().toLowerCase();
+    var rows = data.rows.filter(function(r){
+      return !q || r.tanggal.toLowerCase().indexOf(q) > -1 || r.statusMasuk.toLowerCase().indexOf(q) > -1 || r.statusPulang.toLowerCase().indexOf(q) > -1;
+    });
+    $('#rwTable').innerHTML = rows.length ?
+      '<div class="tw"><table><thead><tr><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th class="num">Menit Terlambat</th><th>Keterangan</th></tr></thead><tbody>' +
+      rows.map(function(r){
+        return '<tr><td>' + esc(r.tanggal) + '</td><td>' + esc(r.jamMasuk || '-') + '</td><td>' + esc(r.jamPulang || '-') + '</td><td>' + statusBadge(r.statusMasuk) +
+          (r.statusPulang && r.statusPulang !== '-' ? ' ' + statusBadge(r.statusPulang) : '') + '</td><td class="num">' + (r.menit || 0) + '</td><td class="wrap">' + esc(r.keterangan || '-') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="empty">Belum ada data absensi pada filter ini.</div>';
+  }
+  function load(){
+    return api('siswaDashboard', { bulan: $('#rwBulan').value, tahun: $('#rwTahun').value }).then(function(r){ data = r; paint(); })
+      .catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); });
+  }
+  $('#rwMuat').onclick = load;
+  $('#rwCari').oninput = paint;
+  $('#rwBulan').onchange = load; $('#rwTahun').onchange = load;
+  return load();
+};
+
+/* ============================================================
+ *  VIEW: SISWA — PENGAJUAN IZIN / SAKIT
+ * ============================================================ */
+VIEWS.izin = function(v){
+  var today = localToday();
+  v.innerHTML =
+    '<div class="grid cols-2">' +
+    '<div class="card"><h3>Ajukan Izin / Sakit</h3>' +
+    '<div class="alert info small">Pengajuan akan dikirim ke <b>Guru &amp; Admin</b> untuk diverifikasi. Jika disetujui, status otomatis masuk ke data absensi (hari kerja Senin–Jumat).</div>' +
+    '<form id="izinForm"><label>Jenis</label><div class="seg"><label><input type="radio" name="jenis" value="Izin" checked> Izin</label><label><input type="radio" name="jenis" value="Sakit"> Sakit</label></div>' +
+    '<div class="row"><div><label>Tanggal Mulai</label><input type="date" id="izMulai" value="' + today + '" required></div>' +
+    '<div><label>Tanggal Selesai</label><input type="date" id="izSelesai" value="' + today + '" required></div></div>' +
+    '<label>Alasan / Keterangan</label><textarea id="izAlasan" maxlength="500" required placeholder="Jelaskan alasan izin/sakit"></textarea>' +
+    '<label>Link Bukti / Surat Keterangan (opsional)</label><input type="url" id="izLink" placeholder="https://drive.google.com/...">' +
+    '<div class="muted small">Unggah foto/surat ke Google Drive lalu tempel link berbagi di sini.</div>' +
+    '<button class="btn block" id="izKirim" style="margin-top:.9rem" type="submit">Kirim Pengajuan</button></form></div>' +
+    '<div class="card"><div class="row" style="align-items:center"><h3 style="margin:0">Status Pengajuan Saya</h3><button class="btn sec sm" id="izRefresh" style="flex:0 0 auto">↻ Muat ulang</button></div><div id="izList"><div class="empty">Memuat…</div></div></div></div>';
+
+  function loadList(){
+    return api('myIzin').then(function(r){
+      $('#izList').innerHTML = r.list.length ? r.list.map(function(p){
+        return '<div class="izin-item"><div class="top"><b>' + esc(p.jenis) + '</b>' + statusBadge(p.status) + '</div>' +
+          '<div class="small muted">' + esc(p.mulai) + ' s/d ' + esc(p.selesai) + ' · dikirim ' + esc(p.kirim) + '</div>' +
+          '<div style="margin-top:.3rem">' + esc(p.alasan) + '</div>' +
+          (p.link ? '<div class="small"><a href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Lihat bukti</a></div>' : '') +
+          (p.status !== 'Menunggu' ? '<div class="small" style="margin-top:.4rem"><b>Diproses oleh:</b> ' + esc(p.oleh || '-') + '<br><b>Catatan:</b> ' + esc(p.catatan || '-') + '</div>' : '') + '</div>';
+      }).join('') : '<div class="empty">Belum ada pengajuan.</div>';
+    }).catch(function(e){ if (e.code !== 'AUTH') $('#izList').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
+  }
+  $('#izRefresh').onclick = loadList;
+  $('#izMulai').onchange = function(){ if ($('#izSelesai').value < $('#izMulai').value) $('#izSelesai').value = $('#izMulai').value; };
+  $('#izinForm').onsubmit = function(ev){
+    ev.preventDefault();
+    var btn = $('#izKirim'); btn.disabled = true;
+    api('submitIzin', {
+      jenis: $('input[name=jenis]:checked').value, mulai: $('#izMulai').value, selesai: $('#izSelesai').value,
+      alasan: $('#izAlasan').value, link: $('#izLink').value
+    }).then(function(r){
+      toast(r.message, 'ok');
+      $('#izAlasan').value = ''; $('#izLink').value = '';
+      return loadList();
+    }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); })
+      .then(function(){ btn.disabled = false; });
+  };
+  return loadList();
+};
+
+/* ============================================================
+ *  VIEW: GURU/ADMIN — REKAP HARI INI
+ * ============================================================ */
+VIEWS.harian = function(v){
+  v.innerHTML =
+    '<div id="hrStats"></div><div class="card"><div class="toolbar">' +
+    '<div><label>Tanggal</label><input type="date" id="hrTanggal"></div>' +
+    '<div><label>Filter Status</label><select id="hrStatus"><option value="">Semua</option><option>Hadir</option><option>Terlambat</option><option>Sakit</option><option>Izin</option><option>Alfa</option><option value="__belum">Belum Pulang</option></select></div>' +
+    '<div><label>Cari nama / NIS</label><input type="text" id="hrCari" placeholder="Ketik untuk mencari"></div>' +
+    '<div style="flex:0 0 auto"><button class="btn" id="hrRefresh">↻ Refresh</button></div></div>' +
+    '<div id="hrTable"></div></div>';
+  var data = null;
+  function paint(){
+    if (!data) return;
+    var rows = data.rows;
+    var hadir = 0, telat = 0, sakit = 0, izin = 0, alfa = 0, pulang = 0;
+    rows.forEach(function(r){
+      if (r.statusMasuk === 'Hadir') hadir++;
+      else if (r.statusMasuk === 'Terlambat') telat++;
+      else if (r.statusMasuk === 'Sakit') sakit++;
+      else if (r.statusMasuk === 'Izin') izin++;
+      else if (r.statusMasuk === 'Alfa') alfa++;
+      if (r.jamPulang) pulang++;
+    });
+    var belumData = Math.max(0, data.totalSiswa - rows.length);
+    $('#hrStats').innerHTML = '<div class="stats">' +
+      '<div class="stat ok"><div class="n">' + (hadir + telat) + '</div><div class="l">Total Hadir</div></div>' +
+      '<div class="stat warn"><div class="n">' + telat + '</div><div class="l">Terlambat</div></div>' +
+      '<div class="stat info"><div class="n">' + sakit + '</div><div class="l">Sakit</div></div>' +
+      '<div class="stat purple"><div class="n">' + izin + '</div><div class="l">Izin</div></div>' +
+      '<div class="stat err"><div class="n">' + alfa + '</div><div class="l">Alfa</div></div>' +
+      '<div class="stat"><div class="n">' + pulang + '</div><div class="l">Sudah Pulang</div></div>' +
+      '<div class="stat gray"><div class="n">' + belumData + '</div><div class="l">Belum Ada Data (dari ' + data.totalSiswa + ' siswa)</div></div></div>';
+    var f = $('#hrStatus').value, q = $('#hrCari').value.trim().toLowerCase();
+    var list = rows.filter(function(r){
+      if (f === '__belum') { if (!((r.statusMasuk === 'Hadir' || r.statusMasuk === 'Terlambat') && !r.jamPulang)) return false; }
+      else if (f && r.statusMasuk !== f) return false;
+      return !q || r.nama.toLowerCase().indexOf(q) > -1 || r.nis.toLowerCase().indexOf(q) > -1;
+    });
+    $('#hrTable').innerHTML = list.length ?
+      '<div class="tw"><table><thead><tr><th>NIS</th><th>Nama Siswa</th><th>Jam Masuk</th><th>Status</th><th class="num">Menit Terlambat</th><th>Jam Pulang</th><th>Status Pulang</th><th class="num">Durasi (mnt)</th><th>Keterangan</th><th>Dicatat Oleh</th></tr></thead><tbody>' +
+      list.map(function(r){
+        return '<tr><td>' + esc(r.nis) + '</td><td>' + esc(r.nama) + '</td><td>' + esc(r.jamMasuk || '-') + '</td><td>' + statusBadge(r.statusMasuk) + '</td><td class="num">' + (r.menit || 0) + '</td><td>' + esc(r.jamPulang || '-') + '</td><td>' + (r.statusPulang && r.statusPulang !== '-' ? statusBadge(r.statusPulang) : '-') + '</td><td class="num">' + esc(r.durasi || '-') + '</td><td class="wrap">' + esc(r.keterangan || '-') + '</td><td>' + esc(r.oleh || '-') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="empty">Tidak ada data untuk filter ini.</div>';
+  }
+  function load(){
+    var tgl = $('#hrTanggal').value;
+    return api('harian', tgl ? { tanggal: tgl } : {}).then(function(r){
+      data = r; if (!tgl) $('#hrTanggal').value = r.tanggal; paint();
+    }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); });
+  }
+  $('#hrRefresh').onclick = load;
+  $('#hrTanggal').onchange = load;
+  $('#hrStatus').onchange = paint;
+  $('#hrCari').oninput = paint;
+  return load();
+};
+
+/* ============================================================
+ *  VIEW: GURU/ADMIN — SCAN QR
+ * ============================================================ */
+var scanner = null, scanning = false, scanBusy = false;
+var lastScanText = '', lastScanBlockUntil = 0, camListLoaded = false, recentScans = [];
+
+function beep(ok){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var ctx = new AC(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = ok ? 880 : 220; o.type = 'sine';
+    g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
+    o.start(); setTimeout(function(){ o.stop(); ctx.close(); }, ok ? 140 : 320);
+  } catch(e){}
+}
+
+function stopScan(){
+  if (scanner && scanning) {
+    var s = scanner; scanning = false; scanner = null;
+    return s.stop().then(function(){ try { s.clear(); } catch(e){} }).catch(function(){});
+  }
+  scanner = null; scanning = false;
+  return Promise.resolve();
+}
+
+function scanMode(){ var el = $('input[name=scanMode]:checked'); return el ? el.value : 'auto'; }
+
+function showScanResult(r, isErr){
+  var box = $('#scanResult');
+  if (!box) return;
+  if (isErr) {
+    box.innerHTML = '<div class="scan-result err"><div class="t">✖ Scan Gagal</div><div style="margin-top:.3rem">' + esc(r.message) + '</div></div>';
+    return;
+  }
+  if (r.type === 'SELESAI') {
+    box.innerHTML = '<div class="scan-result warn"><div class="t">ℹ Absensi Sudah Selesai</div><div class="nm">' + esc(r.nama) + '</div><div>NIS: ' + esc(r.nis) + '</div><div style="margin-top:.3rem">' + esc(r.message) + '</div></div>';
+    return;
+  }
+  var label = r.type === 'MASUK' ? 'Masuk' : 'Pulang';
+  var st = r.status === 'Terlambat' ? 'Terlambat ' + r.menitTerlambat + ' menit' : r.status;
+  var cls = (r.status === 'Terlambat' || r.status === 'Pulang Cepat') ? 'warn' : 'ok';
+  box.innerHTML = '<div class="scan-result ' + cls + '"><div class="t">✔ Scan ' + label + ' Berhasil</div><div class="nm">' + esc(r.nama) + '</div>' +
+    '<dl><dt>NIS</dt><dd>' + esc(r.nis) + '</dd><dt>Jenis Scan</dt><dd>' + label + '</dd><dt>Jam</dt><dd>' + esc(r.jam) + '</dd><dt>Status</dt><dd>' + esc(st) + '</dd>' +
+    (r.type === 'PULANG' ? '<dt>Durasi</dt><dd>' + r.durasi + ' menit</dd>' : '') + '</dl></div>';
+}
+
+function pushRecent(r){
+  var t = r.type === 'MASUK' ? 'Masuk' : (r.type === 'PULANG' ? 'Pulang' : 'Selesai');
+  recentScans.unshift({ jam: r.jam || '', nama: r.nama, nis: r.nis, t: t, st: r.status || '' });
+  if (recentScans.length > 10) recentScans.pop();
+  var el = $('#recentScans');
+  if (!el) return;
+  el.innerHTML = recentScans.map(function(x){
+    return '<tr><td>' + esc(x.jam) + '</td><td>' + esc(x.nis) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.t) + '</td><td>' + statusBadge(x.st) + '</td></tr>';
+  }).join('');
+}
+
+function processScan(text, fromCamera){
+  if (scanBusy) return Promise.resolve();
+  scanBusy = true;
+  return api('scan', { nis: text, mode: scanMode() }).then(function(r){
+    showScanResult(r, false);
+    beep(r.type !== 'SELESAI');
+    pushRecent(r);
+    if (fromCamera) { lastScanText = text; lastScanBlockUntil = Date.now() + 30000; }
+  }).catch(function(e){
+    if (e.code === 'AUTH') return;
+    showScanResult({ message: e.message }, true);
+    beep(false);
+    if (fromCamera) {
+      if (e.code) { lastScanText = text; lastScanBlockUntil = Date.now() + 4000; }
+      else { lastScanText = ''; } // gangguan jaringan: izinkan coba lagi
+    }
+  }).then(function(){ scanBusy = false; });
+}
+
+function onScanSuccess(decoded){
+  var text = String(decoded || '').trim();
+  if (!text || scanBusy) return;
+  if (text === lastScanText && Date.now() < lastScanBlockUntil) return;
+  processScan(text, true);
+}
+
+function startScan(){
+  if (!window.Html5Qrcode) { toast('Library scanner belum termuat. Periksa koneksi internet.', 'err'); return Promise.resolve(); }
+  if (scanning) return Promise.resolve();
+  var sel = $('#camSelect').value;
+  var cfg = (sel === 'environment' || sel === 'user') ? { facingMode: sel } : sel;
+  scanner = new Html5Qrcode('qrReader');
+  return scanner.start(cfg, {
+    fps: 10,
+    qrbox: function(w, h){ var s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; }
+  }, onScanSuccess, function(){}).then(function(){
+    scanning = true;
+    $('#btnStart').hidden = true; $('#btnStop').hidden = false;
+    $('#camHint').textContent = 'Kamera aktif. Arahkan QR Code siswa ke kamera.';
+    if (!camListLoaded) {
+      camListLoaded = true;
+      Html5Qrcode.getCameras().then(function(cams){
+        var s = $('#camSelect'); if (!s) return;
+        cams.forEach(function(c, i){
+          var o = document.createElement('option');
+          o.value = c.id; o.textContent = (c.label || ('Kamera ' + (i + 1)));
+          s.appendChild(o);
+        });
+      }).catch(function(){});
+    }
+  }).catch(function(err){
+    scanner = null; scanning = false;
+    var m = String(err && err.message ? err.message : err);
+    var hint = 'Tidak dapat mengakses kamera. Pastikan izin kamera diberikan dan halaman dibuka lewat HTTPS.';
+    if (/Permission|NotAllowed/i.test(m)) hint = 'Izin kamera ditolak. Aktifkan izin kamera di pengaturan browser, lalu coba lagi.';
+    else if (/NotFound|Requested device/i.test(m)) hint = 'Kamera tidak ditemukan pada perangkat ini.';
+    else if (/secure|https/i.test(m)) hint = 'Kamera hanya bisa dipakai lewat HTTPS (atau localhost).';
+    $('#camHint').textContent = hint;
+    toast(hint, 'err');
+  });
+}
+
+VIEWS.scan = function(v){
+  v.innerHTML =
+    '<div class="grid cols-2">' +
+    '<div class="card"><h3>Scan QR Code</h3>' +
+    '<label>Mode Absensi</label><div class="seg">' +
+    '<label><input type="radio" name="scanMode" value="auto" checked> Otomatis</label>' +
+    '<label><input type="radio" name="scanMode" value="masuk"> Scan Masuk</label>' +
+    '<label><input type="radio" name="scanMode" value="pulang"> Scan Pulang</label></div>' +
+    '<div class="muted small" style="margin-top:.3rem">Otomatis: belum masuk → catat MASUK; sudah masuk &amp; belum pulang → catat PULANG.</div>' +
+    '<label>Kamera</label><select id="camSelect"><option value="environment">Kamera Belakang</option><option value="user">Kamera Depan</option></select>' +
+    '<div id="qrReader"></div>' +
+    '<div class="muted small" id="camHint">Tekan "Mulai Kamera" untuk mulai memindai.</div>' +
+    '<div class="row" style="margin-top:.6rem"><button class="btn ok" id="btnStart">▶ Mulai Kamera</button><button class="btn danger" id="btnStop" hidden>■ Hentikan Kamera</button></div>' +
+    '<hr style="border:0;border-top:1px solid var(--line);margin:1rem 0">' +
+    '<form id="manualScan"><label>Atau ketik NIS manual</label><div class="row"><input type="text" id="manualNis" placeholder="Masukkan NIS/NISN" autocomplete="off"><button class="btn sec" type="submit">Catat</button></div></form></div>' +
+    '<div class="card"><h3>Hasil Scan</h3><div id="scanResult"><div class="empty">Belum ada scan.</div></div>' +
+    '<h3 style="margin-top:1rem">10 Scan Terakhir</h3><div class="tw"><table style="min-width:420px"><thead><tr><th>Jam</th><th>NIS</th><th>Nama</th><th>Jenis</th><th>Status</th></tr></thead><tbody id="recentScans"></tbody></table></div></div></div>';
+  pushRecentRender();
+  $('#btnStart').onclick = startScan;
+  $('#btnStop').onclick = function(){
+    stopScan().then(function(){
+      $('#btnStart').hidden = false; $('#btnStop').hidden = true;
+      $('#camHint').textContent = 'Kamera dihentikan.';
+    });
+  };
+  $('#camSelect').onchange = function(){
+    if (scanning) stopScan().then(startScan);
+  };
+  $('#manualScan').onsubmit = function(ev){
+    ev.preventDefault();
+    var t = $('#manualNis').value.trim();
+    if (!t) return;
+    processScan(t, false).then(function(){ $('#manualNis').value = ''; $('#manualNis').focus(); });
+  };
+};
+
+function pushRecentRender(){
+  var el = $('#recentScans');
+  if (!el) return;
+  el.innerHTML = recentScans.map(function(x){
+    return '<tr><td>' + esc(x.jam) + '</td><td>' + esc(x.nis) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.t) + '</td><td>' + statusBadge(x.st) + '</td></tr>';
+  }).join('');
+}
+
+/* ============================================================
+ *  VIEW: GURU/ADMIN — INPUT MANUAL
+ * ============================================================ */
+VIEWS.manual = function(v){
+  return api('listSiswa').then(function(r){
+    var list = r.siswa;
+    v.innerHTML =
+      '<div class="card" style="max-width:640px"><h3>Input Manual Sakit / Izin / Alfa</h3>' +
+      '<form id="mnForm"><label>Cari Siswa (nama / NIS)</label><input type="text" id="mnCari" placeholder="Ketik untuk menyaring daftar" autocomplete="off">' +
+      '<label>Siswa</label><select id="mnSiswa" size="1"></select>' +
+      '<label>Status</label><div class="seg"><label><input type="radio" name="mnStatus" value="Sakit" checked> Sakit</label><label><input type="radio" name="mnStatus" value="Izin"> Izin</label><label><input type="radio" name="mnStatus" value="Alfa"> Alfa</label></div>' +
+      '<label>Tanggal</label><input type="date" id="mnTanggal" value="' + localToday() + '" required>' +
+      '<label>Keterangan</label><textarea id="mnKet" maxlength="300" placeholder="Contoh: Demam, surat dokter menyusul"></textarea>' +
+      '<label>Dicatat oleh</label><input type="text" value="' + esc(session.user.nama) + ' (' + esc(session.user.role) + ')" disabled>' +
+      '<button class="btn block" id="mnSimpan" type="submit" style="margin-top:.9rem">Simpan</button></form></div>';
+    function fill(){
+      var q = $('#mnCari').value.trim().toLowerCase();
+      var f = list.filter(function(s){ return !q || s.nama.toLowerCase().indexOf(q) > -1 || s.nis.toLowerCase().indexOf(q) > -1; });
+      $('#mnSiswa').innerHTML = f.length ? f.map(function(s){ return '<option value="' + esc(s.nis) + '">' + esc(s.nama) + ' — ' + esc(s.nis) + '</option>'; }).join('') : '<option value="">(tidak ada siswa)</option>';
+    }
+    fill();
+    $('#mnCari').oninput = fill;
+    function kirim(timpa){
+      var btn = $('#mnSimpan'); btn.disabled = true;
+      return api('manual', {
+        nis: $('#mnSiswa').value, status: $('input[name=mnStatus]:checked').value,
+        tanggal: $('#mnTanggal').value, keterangan: $('#mnKet').value, timpa: !!timpa
+      }).then(function(res){ toast(res.message, 'ok'); $('#mnKet').value = ''; })
+        .catch(function(e){
+          if (e.code === 'EXISTS') { if (confirm(e.message)) return kirim(true); }
+          else if (e.code !== 'AUTH') toast(e.message, 'err');
+        }).then(function(){ btn.disabled = false; });
+    }
+    $('#mnForm').onsubmit = function(ev){ ev.preventDefault(); kirim(false); };
+  });
+};
+
+/* ============================================================
+ *  VIEW: GURU/ADMIN — VERIFIKASI PENGAJUAN
+ * ============================================================ */
+VIEWS.verifikasi = function(v){
+  v.innerHTML = '<div class="card"><div class="toolbar"><div><label>Filter Status</label><select id="vfStatus"><option value="Menunggu">Menunggu</option><option value="Disetujui">Disetujui</option><option value="Ditolak">Ditolak</option><option value="">Semua</option></select></div>' +
+    '<div style="flex:0 0 auto"><button class="btn" id="vfRefresh">↻ Refresh</button></div></div><div id="vfList"><div class="empty">Memuat…</div></div></div>';
+  function load(){
+    return api('listIzin', { status: $('#vfStatus').value }).then(function(r){
+      $('#vfList').innerHTML = r.list.length ? r.list.map(function(p){
+        return '<div class="izin-item"><div class="top"><div><b>' + esc(p.nama) + '</b> <span class="muted">(' + esc(p.nis) + ')</span></div>' + statusBadge(p.status) + '</div>' +
+          '<div style="margin-top:.2rem">' + statusBadge(p.jenis) + ' <span class="small muted">' + esc(p.mulai) + ' s/d ' + esc(p.selesai) + ' · dikirim ' + esc(p.kirim) + '</span></div>' +
+          '<div style="margin-top:.4rem">' + esc(p.alasan) + '</div>' +
+          (p.link ? '<div class="small"><a href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Lihat bukti</a></div>' : '') +
+          (p.status !== 'Menunggu' ? '<div class="small" style="margin-top:.4rem"><b>Diproses oleh:</b> ' + esc(p.oleh || '-') + ' · <b>Catatan:</b> ' + esc(p.catatan || '-') + '</div>' :
+            '<div class="acts"><button class="btn ok sm" data-act="Disetujui" data-id="' + esc(p.id) + '" data-nama="' + esc(p.nama) + '">✔ Setujui</button><button class="btn danger sm" data-act="Ditolak" data-id="' + esc(p.id) + '" data-nama="' + esc(p.nama) + '">✖ Tolak</button></div>') + '</div>';
+      }).join('') : '<div class="empty">Tidak ada pengajuan.</div>';
+    }).catch(function(e){ if (e.code !== 'AUTH') $('#vfList').innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; });
+  }
+  $('#vfStatus').onchange = load; $('#vfRefresh').onclick = load;
+  $('#vfList').onclick = function(ev){
+    var b = ev.target.closest('button[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act'), id = b.getAttribute('data-id'), nama = b.getAttribute('data-nama');
+    openModal((act === 'Disetujui' ? 'Setujui' : 'Tolak') + ' pengajuan — ' + nama,
+      '<label>Catatan untuk siswa (opsional)</label><textarea id="vfCatatan" maxlength="300"></textarea>' +
+      '<div class="modal-actions"><button class="btn sec" id="vfBatal">Batal</button><button class="btn ' + (act === 'Disetujui' ? 'ok' : 'danger') + '" id="vfOk">' + (act === 'Disetujui' ? 'Setujui' : 'Tolak') + '</button></div>',
+      function(){
+        $('#vfBatal').onclick = closeModal;
+        $('#vfOk').onclick = function(){
+          var btn = $('#vfOk'); btn.disabled = true;
+          api('verifyIzin', { id: id, keputusan: act, catatan: $('#vfCatatan').value }).then(function(r){
+            toast(r.message, 'ok'); closeModal(); load();
+          }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); btn.disabled = false; });
+        };
+      });
+  };
+  return load();
+};
+
+/* ============================================================
+ *  VIEW: GURU/ADMIN — REKAP BULANAN
+ * ============================================================ */
+VIEWS.bulanan = function(v){
+  var now = new Date();
+  v.innerHTML =
+    '<div id="blStats"></div><div class="card"><div class="toolbar">' +
+    '<div><label>Bulan</label><select id="blBulan">' + monthOptions(now.getMonth() + 1) + '</select></div>' +
+    '<div><label>Tahun</label><select id="blTahun">' + yearOptions(now.getFullYear()) + '</select></div>' +
+    '<div><label>Cari nama / NIS</label><input type="text" id="blCari" placeholder="Ketik untuk mencari"></div>' +
+    '<div style="flex:0 0 auto" class="row"><button class="btn" id="blMuat">Tampilkan</button><button class="btn sec" id="blCsv">⬇ CSV</button><button class="btn sec" id="blXls">⬇ Excel</button></div></div>' +
+    '<div id="blTable"></div></div>';
+  var data = null;
+  function filtered(){
+    var q = $('#blCari').value.trim().toLowerCase();
+    return data.rows.filter(function(r){ return !q || r.nama.toLowerCase().indexOf(q) > -1 || r.nis.toLowerCase().indexOf(q) > -1; });
+  }
+  function paint(){
+    if (!data) return;
+    var s = data.summary;
+    $('#blStats').innerHTML = '<div class="stats">' +
+      '<div class="stat ok"><div class="n">' + s.totalKehadiran + '</div><div class="l">Total Kehadiran</div></div>' +
+      '<div class="stat"><div class="n">' + s.tingkat + '%</div><div class="l">Tingkat Kehadiran (' + s.jumlahSiswa + ' siswa × ' + data.hariEfektif + ' hari)</div></div>' +
+      '<div class="stat warn"><div class="n">' + s.terlambat + '</div><div class="l">Total Keterlambatan (' + s.totalMenit + ' mnt)</div></div>' +
+      '<div class="stat info"><div class="n">' + s.sakit + '</div><div class="l">Total Sakit</div></div>' +
+      '<div class="stat purple"><div class="n">' + s.izin + '</div><div class="l">Total Izin</div></div>' +
+      '<div class="stat err"><div class="n">' + s.alfa + '</div><div class="l">Total Alfa</div></div></div>';
+    var rows = filtered();
+    $('#blTable').innerHTML = rows.length ?
+      '<div class="tw"><table style="min-width:900px"><thead><tr><th>NIS</th><th>Nama Siswa</th><th class="num">Hadir</th><th class="num">Terlambat</th><th class="num">Total Menit Terlambat</th><th class="num">Sakit</th><th class="num">Izin</th><th class="num">Alfa</th><th class="num">Belum Pulang</th><th class="num">% Kehadiran</th></tr></thead><tbody>' +
+      rows.map(function(r){
+        return '<tr><td>' + esc(r.nis) + '</td><td>' + esc(r.nama) + '</td><td class="num">' + r.hadir + '</td><td class="num">' + r.terlambat + '</td><td class="num">' + r.totalMenit + '</td><td class="num">' + r.sakit + '</td><td class="num">' + r.izin + '</td><td class="num">' + r.alfa + '</td><td class="num">' + r.belumPulang + '</td><td class="num"><b>' + r.persen + '%</b></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="empty">Tidak ada data.</div>';
+  }
+  function exportData(){
+    var h = ['NIS', 'Nama Siswa', 'Hadir', 'Terlambat', 'Total Menit Terlambat', 'Sakit', 'Izin', 'Alfa', 'Belum Pulang', 'Persentase Kehadiran (%)'];
+    var rows = filtered().map(function(r){ return [r.nis, r.nama, r.hadir, r.terlambat, r.totalMenit, r.sakit, r.izin, r.alfa, r.belumPulang, r.persen]; });
+    return { h: h, rows: rows };
+  }
+  function load(){
+    return api('bulanan', { bulan: $('#blBulan').value, tahun: $('#blTahun').value }).then(function(r){ data = r; paint(); })
+      .catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); });
+  }
+  $('#blMuat').onclick = load; $('#blBulan').onchange = load; $('#blTahun').onchange = load;
+  $('#blCari').oninput = paint;
+  $('#blCsv').onclick = function(){
+    if (!data) return toast('Tampilkan data terlebih dahulu.', 'info');
+    var e = exportData(); exportCSV('Rekap_Bulanan_' + data.bulan + '.csv', e.h, e.rows);
+  };
+  $('#blXls').onclick = function(){
+    if (!data) return toast('Tampilkan data terlebih dahulu.', 'info');
+    var e = exportData(); exportExcel('Rekap_Bulanan_' + data.bulan + '.xls', 'Rekap Absensi Bulan ' + data.bulan, e.h, e.rows, [0]);
+  };
+  return load();
+};
+
+/* ============================================================
+ *  VIEW: ADMIN — MANAJEMEN AKUN
+ * ============================================================ */
+VIEWS.akun = function(v){
+  v.innerHTML =
+    '<div class="grid cols-2">' +
+    '<div class="card"><h3>Tambah Akun Baru</h3><form id="akForm">' +
+    '<label>Role</label><div class="seg"><label><input type="radio" name="akRole" value="Siswa" checked> Siswa</label><label><input type="radio" name="akRole" value="Guru"> Guru</label><label><input type="radio" name="akRole" value="Admin"> Admin</label></div>' +
+    '<label id="akIdLbl">User_ID_NIS (NIS/NISN)</label><input type="text" id="akId" required autocomplete="off">' +
+    '<label>Password_PIN</label><input type="text" id="akPin" required minlength="4" autocomplete="off">' +
+    '<label>Nama (Nama Lengkap)</label><input type="text" id="akNama" required maxlength="100" autocomplete="off">' +
+    '<label>Status_Aktif</label><select id="akAktif"><option>Aktif</option><option>Nonaktif</option></select>' +
+    '<button class="btn block" type="submit" id="akSimpan" style="margin-top:.9rem">Tambah Akun</button></form></div>' +
+    '<div class="card"><h3>Import Akun Massal</h3>' +
+    '<div class="alert info small">Satu akun per baris, dipisah koma / titik koma / tab:<br><code>ID, Password_PIN, Nama, [Role], [Status]</code><br>Role &amp; Status opsional (default: role di bawah &amp; Aktif).</div>' +
+    '<label>Role Default</label><select id="imRole"><option>Siswa</option><option>Guru</option><option>Admin</option></select>' +
+    '<label>Data</label><textarea id="imText" rows="6" placeholder="10010,1234,Andi Pratama&#10;10011,1234,Bella Putri&#10;guru02,guru456,Pak Joko,Guru"></textarea>' +
+    '<button class="btn block" id="imBtn" style="margin-top:.7rem">Import Akun</button><div id="imResult"></div></div></div>' +
+    '<div class="card"><h3>Daftar Akun</h3><div class="toolbar">' +
+    '<div><label>Role</label><select id="lsRole"><option value="">Semua</option><option>Siswa</option><option>Guru</option><option>Admin</option></select></div>' +
+    '<div><label>Cari nama / ID</label><input type="text" id="lsCari" placeholder="Ketik untuk mencari"></div>' +
+    '<div style="flex:0 0 auto"><button class="btn sec" id="lsRefresh">↻ Refresh</button></div></div><div id="lsTable"></div></div>';
+  var users = [];
+  function paint(){
+    var role = $('#lsRole').value, q = $('#lsCari').value.trim().toLowerCase();
+    var list = users.filter(function(u){
+      return (!role || u.role === role) && (!q || u.nama.toLowerCase().indexOf(q) > -1 || u.id.toLowerCase().indexOf(q) > -1);
+    });
+    $('#lsTable').innerHTML = list.length ?
+      '<div class="tw"><table style="min-width:560px"><thead><tr><th>User_ID_NIS</th><th>Nama</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      list.map(function(u){
+        return '<tr><td>' + esc(u.id) + '</td><td>' + esc(u.nama) + '</td><td>' + esc(u.role) + '</td><td>' + statusBadge(u.aktif) + '</td><td><button class="btn sec sm" data-edit="' + esc(u.id) + '">Edit</button></td></tr>';
+      }).join('') + '</tbody></table></div><div class="muted small" style="margin-top:.4rem">' + list.length + ' akun ditampilkan.</div>' : '<div class="empty">Tidak ada akun.</div>';
+  }
+  function load(){
+    return api('listUsers').then(function(r){ users = r.users; paint(); }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); });
+  }
+  $$('input[name=akRole]').forEach(function(r){
+    r.onchange = function(){
+      var role = $('input[name=akRole]:checked').value;
+      $('#akIdLbl').textContent = role === 'Siswa' ? 'User_ID_NIS (NIS/NISN)' : (role === 'Guru' ? 'User_ID_NIS (NIP/Username)' : 'User_ID_NIS (Username/ID)');
+    };
+  });
+  $('#akForm').onsubmit = function(ev){
+    ev.preventDefault();
+    var btn = $('#akSimpan'); btn.disabled = true;
+    api('addUser', {
+      role: $('input[name=akRole]:checked').value, id: $('#akId').value, pin: $('#akPin').value,
+      nama: $('#akNama').value, aktif: $('#akAktif').value
+    }).then(function(r){
+      toast(r.message, 'ok');
+      $('#akId').value = ''; $('#akPin').value = ''; $('#akNama').value = '';
+      return load();
+    }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); }).then(function(){ btn.disabled = false; });
+  };
+  $('#imBtn').onclick = function(){
+    var btn = $('#imBtn'); btn.disabled = true;
+    api('importUsers', { text: $('#imText').value, defaultRole: $('#imRole').value }).then(function(r){
+      var h = '<div class="alert ' + (r.added ? 'ok' : 'warn') + '">' + esc(r.message) + '</div>';
+      if (r.skipped.length) {
+        h += '<div class="tw"><table style="min-width:420px"><thead><tr><th>Baris</th><th>Alasan</th><th>Isi</th></tr></thead><tbody>' +
+          r.skipped.map(function(s){ return '<tr><td>' + s.line + '</td><td>' + esc(s.reason) + '</td><td class="wrap">' + esc(s.text) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      }
+      $('#imResult').innerHTML = h;
+      if (r.added) { $('#imText').value = ''; return load(); }
+    }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); }).then(function(){ btn.disabled = false; });
+  };
+  $('#lsRole').onchange = paint; $('#lsCari').oninput = paint; $('#lsRefresh').onclick = load;
+  $('#lsTable').onclick = function(ev){
+    var b = ev.target.closest('button[data-edit]');
+    if (!b) return;
+    var id = b.getAttribute('data-edit');
+    var u = users.filter(function(x){ return x.id === id; })[0];
+    if (!u) return;
+    openModal('Edit Akun — ' + u.id,
+      '<label>User_ID_NIS</label><input type="text" value="' + esc(u.id) + '" disabled>' +
+      '<label>Role</label><input type="text" value="' + esc(u.role) + '" disabled>' +
+      '<label>Nama</label><input type="text" id="edNama" value="' + esc(u.nama) + '" maxlength="100">' +
+      '<label>Password/PIN Baru (kosongkan jika tidak diubah)</label><input type="text" id="edPin" autocomplete="off" placeholder="Minimal 4 karakter">' +
+      '<label>Status_Aktif</label><select id="edAktif"><option' + (u.aktif === 'Aktif' ? ' selected' : '') + '>Aktif</option><option' + (u.aktif === 'Nonaktif' ? ' selected' : '') + '>Nonaktif</option></select>' +
+      '<div class="modal-actions"><button class="btn sec" id="edBatal">Batal</button><button class="btn" id="edSimpan">Simpan</button></div>',
+      function(){
+        $('#edBatal').onclick = closeModal;
+        $('#edSimpan').onclick = function(){
+          var sb = $('#edSimpan'); sb.disabled = true;
+          api('editUser', { id: u.id, nama: $('#edNama').value, pin: $('#edPin').value, aktif: $('#edAktif').value }).then(function(r){
+            toast(r.message, 'ok'); closeModal(); return load();
+          }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); sb.disabled = false; });
+        };
+      });
+  };
+  return load();
+};
+
+/* ============================================================
+ *  VIEW: ADMIN — GENERATOR & CETAK KARTU QR
+ * ============================================================ */
+VIEWS.kartumassal = function(v){
+  v.innerHTML =
+    '<div class="grid cols-2">' +
+    '<div class="card"><h3>Generator QR Satuan</h3>' +
+    '<label>NIS / NISN</label><input type="text" id="gsNis" autocomplete="off">' +
+    '<label>Nama</label><input type="text" id="gsNama" autocomplete="off">' +
+    '<div class="row" style="margin-top:.7rem"><button class="btn" id="gsBuat">Buat QR</button></div>' +
+    '<div id="gsHasil" style="margin-top:.8rem"></div></div>' +
+    '<div class="card"><h3>Generator Massal</h3>' +
+    '<div class="alert info small">Satu siswa per baris: <code>NIS,Nama</code> (koma / titik koma / tab).</div>' +
+    '<textarea id="gmText" rows="6" placeholder="10001,Ahmad Fauzi&#10;10002,Siti Aisyah"></textarea>' +
+    '<div class="row" style="margin-top:.7rem"><button class="btn sec" id="gmAmbil">Ambil dari Akun Siswa Aktif</button><button class="btn" id="gmBuat">Buat Kartu</button></div></div></div>' +
+    '<div class="card" id="gmCard" hidden><div class="row" style="align-items:center"><h3 style="margin:0" id="gmJudul">Hasil</h3>' +
+    '<button class="btn sec" id="gmUnduh">⬇ Unduh Semua (PNG)</button><button class="btn" id="gmCetak">🖨 Cetak</button></div>' +
+    '<div class="cardgrid" id="gmGrid"></div></div>';
+  var items = [];
+  $('#gsBuat').onclick = function(){
+    var nis = $('#gsNis').value.trim(), nama = $('#gsNama').value.trim();
+    if (!nis || !nama) return toast('NIS dan Nama wajib diisi.', 'err');
+    var c = drawCard(nis, nama);
+    $('#gsHasil').innerHTML = '<img alt="Kartu" style="width:100%;max-width:420px;border:1px solid var(--line);border-radius:10px" src="' + c.toDataURL('image/png') + '">' +
+      '<div class="row" style="margin-top:.6rem"><button class="btn" id="gsDl">⬇ Unduh Kartu PNG</button><button class="btn sec" id="gsQr">⬇ QR Saja</button><button class="btn sec" id="gsPr">🖨 Cetak</button></div>';
+    $('#gsDl').onclick = function(){ downloadCanvas(c, 'Kartu_' + safeName(nis) + '.png'); };
+    $('#gsQr').onclick = function(){ downloadCanvas(makeQrCanvas(nis, 600), 'QR_' + safeName(nis) + '.png'); };
+    $('#gsPr').onclick = function(){ printCards([{ nis: nis, nama: nama }]); };
+  };
+  $('#gmAmbil').onclick = function(){
+    api('listSiswa').then(function(r){
+      $('#gmText').value = r.siswa.map(function(s){ return s.nis + ',' + s.nama; }).join('\n');
+      toast(r.siswa.length + ' siswa dimuat.', 'ok');
+    }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); });
+  };
+  $('#gmBuat').onclick = function(){
+    items = [];
+    var bad = 0;
+    $('#gmText').value.split(/\r?\n/).forEach(function(line){
+      line = line.trim(); if (!line) return;
+      var p = line.split(/[,;\t]/).map(function(x){ return x.trim(); });
+      if (p[0].toLowerCase() === 'nis' || p[0].toLowerCase() === 'user_id_nis') return;
+      if (!p[0] || !p[1]) { bad++; return; }
+      items.push({ nis: p[0], nama: p.slice(1).join(' ') });
+    });
+    if (!items.length) return toast('Tidak ada data valid.', 'err');
+    $('#gmCard').hidden = false;
+    $('#gmJudul').textContent = items.length + ' kartu dibuat' + (bad ? ' (' + bad + ' baris dilewati)' : '');
+    $('#gmGrid').innerHTML = '';
+    var i = 0;
+    (function step(){
+      var end = Math.min(i + 10, items.length);
+      for (; i < end; i++) {
+        var img = document.createElement('img');
+        img.alt = items[i].nama; img.loading = 'lazy';
+        img.src = drawCard(items[i].nis, items[i].nama).toDataURL('image/png');
+        $('#gmGrid').appendChild(img);
+      }
+      if (i < items.length) setTimeout(step, 0);
+    })();
+  };
+  $('#gmCetak').onclick = function(){ if (items.length) printCards(items); };
+  $('#gmUnduh').onclick = function(){
+    if (!items.length) return;
+    if (items.length > 5 && !confirm('Browser akan mengunduh ' + items.length + ' file PNG satu per satu. Lanjutkan?')) return;
+    var i = 0;
+    (function next(){
+      if (i >= items.length) return;
+      var it = items[i++];
+      downloadCanvas(drawCard(it.nis, it.nama), 'Kartu_' + safeName(it.nis) + '.png');
+      setTimeout(next, 450);
+    })();
+  };
+};
+
+/* ============================================================
+ *  VIEW: GURU/ADMIN — DATA SISWA (tambah, edit, import)
+ * ============================================================ */
+VIEWS.siswa = function(v){
+  v.innerHTML =
+    '<div class="grid cols-2">' +
+    '<div class="card"><h3>Tambah Siswa Baru</h3><form id="sdForm">' +
+    '<label>NIS / NISN</label><input type="text" id="sdNis" required autocomplete="off">' +
+    '<label>Password / PIN</label><input type="text" id="sdPin" required minlength="4" autocomplete="off" placeholder="Minimal 4 karakter">' +
+    '<label>Nama Lengkap</label><input type="text" id="sdNama" required maxlength="100" autocomplete="off">' +
+    '<label>Status</label><select id="sdAktif"><option>Aktif</option><option>Nonaktif</option></select>' +
+    '<button class="btn block" type="submit" id="sdSimpan" style="margin-top:.9rem">Tambah Siswa</button></form></div>' +
+    '<div class="card"><h3>Import Siswa Massal</h3>' +
+    '<div class="alert info small">Satu siswa per baris, dipisah koma / titik koma / tab:<br><code>NIS, Password_PIN, Nama, [Status]</code><br>Status opsional (default: Aktif).</div>' +
+    '<textarea id="sdImText" rows="6" placeholder="10010,1234,Andi Pratama&#10;10011,1234,Bella Putri"></textarea>' +
+    '<button class="btn block" id="sdImBtn" style="margin-top:.7rem">Import Siswa</button><div id="sdImResult"></div></div></div>' +
+    '<div class="card"><h3>Daftar Siswa</h3><div class="toolbar">' +
+    '<div><label>Status</label><select id="sdFilter"><option value="">Semua</option><option>Aktif</option><option>Nonaktif</option></select></div>' +
+    '<div><label>Cari nama / NIS</label><input type="text" id="sdCari" placeholder="Ketik untuk mencari"></div>' +
+    '<div style="flex:0 0 auto"><button class="btn sec" id="sdRefresh">↻ Refresh</button></div></div><div id="sdTable"></div></div>';
+  var list = [];
+  function paint(){
+    var f = $('#sdFilter').value, q = $('#sdCari').value.trim().toLowerCase();
+    var rows = list.filter(function(u){
+      return (!f || u.aktif === f) && (!q || u.nama.toLowerCase().indexOf(q) > -1 || u.id.toLowerCase().indexOf(q) > -1);
+    });
+    $('#sdTable').innerHTML = rows.length ?
+      '<div class="tw"><table style="min-width:480px"><thead><tr><th>NIS</th><th>Nama</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      rows.map(function(u){
+        return '<tr><td>' + esc(u.id) + '</td><td>' + esc(u.nama) + '</td><td>' + statusBadge(u.aktif) + '</td><td><button class="btn sec sm" data-edit="' + esc(u.id) + '">Edit</button></td></tr>';
+      }).join('') + '</tbody></table></div><div class="muted small" style="margin-top:.4rem">' + rows.length + ' dari ' + list.length + ' siswa.</div>' :
+      '<div class="empty">Belum ada siswa.</div>';
+  }
+  function load(){
+    return api('listSiswaAll').then(function(r){ list = r.siswa; paint(); })
+      .catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); });
+  }
+  $('#sdForm').onsubmit = function(ev){
+    ev.preventDefault();
+    var btn = $('#sdSimpan'); btn.disabled = true;
+    api('addSiswa', { id: $('#sdNis').value, pin: $('#sdPin').value, nama: $('#sdNama').value, aktif: $('#sdAktif').value }).then(function(r){
+      toast(r.message, 'ok');
+      $('#sdNis').value = ''; $('#sdPin').value = ''; $('#sdNama').value = ''; $('#sdNis').focus();
+      return load();
+    }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); }).then(function(){ btn.disabled = false; });
+  };
+  $('#sdImBtn').onclick = function(){
+    var btn = $('#sdImBtn'); btn.disabled = true;
+    api('importSiswa', { text: $('#sdImText').value }).then(function(r){
+      var h = '<div class="alert ' + (r.added ? 'ok' : 'warn') + '">' + esc(r.message) + '</div>';
+      if (r.skipped.length) {
+        h += '<div class="tw"><table style="min-width:420px"><thead><tr><th>Baris</th><th>Alasan</th><th>Isi</th></tr></thead><tbody>' +
+          r.skipped.map(function(s){ return '<tr><td>' + s.line + '</td><td>' + esc(s.reason) + '</td><td class="wrap">' + esc(s.text) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      }
+      $('#sdImResult').innerHTML = h;
+      if (r.added) { $('#sdImText').value = ''; return load(); }
+    }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); }).then(function(){ btn.disabled = false; });
+  };
+  $('#sdFilter').onchange = paint; $('#sdCari').oninput = paint; $('#sdRefresh').onclick = load;
+  $('#sdTable').onclick = function(ev){
+    var b = ev.target.closest('button[data-edit]');
+    if (!b) return;
+    var u = list.filter(function(x){ return x.id === b.getAttribute('data-edit'); })[0];
+    if (!u) return;
+    openModal('Edit Siswa — ' + u.id,
+      '<label>NIS / NISN</label><input type="text" value="' + esc(u.id) + '" disabled>' +
+      '<label>Nama</label><input type="text" id="edNama" value="' + esc(u.nama) + '" maxlength="100">' +
+      '<label>Password/PIN Baru (kosongkan jika tidak diubah)</label><input type="text" id="edPin" autocomplete="off" placeholder="Minimal 4 karakter">' +
+      '<label>Status</label><select id="edAktif"><option' + (u.aktif === 'Aktif' ? ' selected' : '') + '>Aktif</option><option' + (u.aktif === 'Nonaktif' ? ' selected' : '') + '>Nonaktif</option></select>' +
+      '<div class="modal-actions"><button class="btn sec" id="edBatal">Batal</button><button class="btn" id="edSimpan">Simpan</button></div>',
+      function(){
+        $('#edBatal').onclick = closeModal;
+        $('#edSimpan').onclick = function(){
+          var sb = $('#edSimpan'); sb.disabled = true;
+          api('editSiswa', { id: u.id, nama: $('#edNama').value, pin: $('#edPin').value, aktif: $('#edAktif').value }).then(function(r){
+            toast(r.message, 'ok'); closeModal(); return load();
+          }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); sb.disabled = false; });
+        };
+      });
+  };
+  return load();
+};
+
+/* ============================================================
+ *  VIEW: ADMIN — PENGATURAN SISTEM (jam, identitas & lokasi sekolah, logo)
+ * ============================================================ */
+VIEWS.settings = function(v){
+  return api('getSettings').then(function(r){
+    var s = r.settings;
+    var logoData = s.Logo_Data || '';
+    var logoChanged = false;
+    v.innerHTML =
+      '<form id="stForm"><div class="grid cols-2">' +
+      '<div class="card"><h3>Jam &amp; Aturan Absensi</h3>' +
+      '<div class="row"><div><label>Jam_Masuk</label><input type="time" id="stMasuk" value="' + esc(s.Jam_Masuk) + '" required></div>' +
+      '<div><label>Jam_Pulang</label><input type="time" id="stPulang" value="' + esc(s.Jam_Pulang) + '" required></div></div>' +
+      '<div class="row"><div><label>Toleransi_Menit</label><input type="number" id="stTol" min="0" max="180" value="' + s.Toleransi_Menit + '" required></div>' +
+      '<div><label>Hari_Efektif_Sebulan</label><input type="number" id="stHari" min="1" max="31" value="' + s.Hari_Efektif_Sebulan + '" required></div></div>' +
+      '<div class="muted small" style="margin-top:.6rem">Terlambat jika scan masuk melewati <b>Jam_Masuk + Toleransi</b>; menit terlambat dihitung dari Jam_Masuk. Scan pulang sebelum Jam_Pulang berstatus "Pulang Cepat". Persentase kehadiran = (Hadir + Terlambat) ÷ Hari_Efektif.</div></div>' +
+      '<div class="card"><h3>Identitas &amp; Logo Sekolah</h3>' +
+      '<label>Nama Sekolah</label><input type="text" id="skNama" maxlength="100" value="' + esc(s.Nama_Sekolah) + '" placeholder="Contoh: SMP Negeri 1 Contoh">' +
+      '<label>Logo Sekolah</label>' +
+      '<div class="logo-row"><div class="logo-prev" id="lgPrev"></div><div style="flex:1;min-width:180px">' +
+      '<input type="file" id="lgFile" accept="image/png,image/jpeg,image/webp,image/svg+xml">' +
+      '<div class="row" style="margin-top:.4rem"><button type="button" class="btn sec sm" id="lgHapus">Hapus logo</button></div>' +
+      '<div class="muted small" style="margin-top:.3rem">PNG/JPG/WEBP/SVG. Gambar otomatis diperkecil agar muat di Google Sheets. Logo tampil di halaman login, menu, dan kartu QR.</div></div></div></div>' +
+      '<div class="card" style="grid-column:1/-1"><h3>Lokasi Sekolah</h3>' +
+      '<label>Alamat</label><input type="text" id="lkAlamat" maxlength="200" value="' + esc(s.Alamat_Sekolah) + '" placeholder="Jl. Contoh No. 1, Kota, Provinsi">' +
+      '<div class="row"><div><label>Latitude</label><input type="text" id="lkLat" inputmode="decimal" value="' + esc(s.Latitude) + '" placeholder="-6.402484"></div>' +
+      '<div><label>Longitude</label><input type="text" id="lkLng" inputmode="decimal" value="' + esc(s.Longitude) + '" placeholder="106.794243"></div>' +
+      '<button type="button" class="btn sec" id="lkGps">📍 Gunakan lokasi saya sekarang</button></div>' +
+      '<div class="muted small" style="margin-top:.4rem">Tip: di Google Maps tekan lama pada lokasi sekolah, lalu salin angka koordinatnya. Boleh dikosongkan jika hanya mengisi alamat.</div>' +
+      '<div id="lkMapBox" style="margin-top:.7rem"></div></div></div>' +
+      '<div style="margin-top:1rem;max-width:560px"><button class="btn block" type="submit" id="stSimpan">Simpan Semua Pengaturan</button></div></form>';
+
+    function paintLogo(){
+      $('#lgPrev').innerHTML = logoData ? '<img alt="Logo" src="' + esc(logoData) + '">' : '<span class="muted small">Belum ada logo</span>';
+    }
+    function paintMap(){
+      var la = $('#lkLat').value.trim().replace(',', '.'), lo = $('#lkLng').value.trim().replace(',', '.');
+      var alamat = $('#lkAlamat').value.trim();
+      var box = $('#lkMapBox');
+      var url = '', embed = '';
+      if (la && lo && !isNaN(Number(la)) && !isNaN(Number(lo))) {
+        url = 'https://www.google.com/maps?q=' + encodeURIComponent(la + ',' + lo);
+        embed = 'https://maps.google.com/maps?q=' + encodeURIComponent(la + ',' + lo) + '&z=16&output=embed';
+      } else if (alamat) {
+        url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(alamat);
+      }
+      if (!url) { box.innerHTML = ''; return; }
+      box.innerHTML = (embed ? '<iframe title="Peta lokasi sekolah" class="mapframe" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="' + esc(embed) + '"></iframe>' : '') +
+        '<div style="margin-top:.4rem"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a></div>';
+    }
+    paintLogo(); paintMap();
+
+    $('#lgFile').onchange = function(){
+      var f = this.files && this.files[0];
+      if (!f) return;
+      if (!/^image\//.test(f.type)) return toast('File harus berupa gambar.', 'err');
+      compressLogo(f).then(function(d){
+        logoData = d; logoChanged = true; paintLogo();
+        toast('Logo siap disimpan (' + Math.round(d.length / 1024) + ' KB). Klik "Simpan Semua Pengaturan".', 'info');
+      }).catch(function(e){ toast(e.message, 'err'); });
+    };
+    $('#lgHapus').onclick = function(){
+      logoData = ''; logoChanged = true; $('#lgFile').value = ''; paintLogo();
+    };
+    $('#lkLat').onchange = paintMap; $('#lkLng').onchange = paintMap; $('#lkAlamat').onchange = paintMap;
+    $('#lkGps').onclick = function(){
+      if (!navigator.geolocation) return toast('Perangkat/browser tidak mendukung lokasi.', 'err');
+      toast('Mengambil lokasi…', 'info');
+      navigator.geolocation.getCurrentPosition(function(p){
+        $('#lkLat').value = p.coords.latitude.toFixed(6);
+        $('#lkLng').value = p.coords.longitude.toFixed(6);
+        paintMap();
+        toast('Koordinat terisi dari lokasi Anda. Pastikan Anda sedang berada di sekolah.', 'ok');
+      }, function(){
+        toast('Gagal mengambil lokasi. Izinkan akses lokasi di browser (perlu HTTPS).', 'err');
+      }, { enableHighAccuracy: true, timeout: 15000 });
+    };
+    $('#stForm').onsubmit = function(ev){
+      ev.preventDefault();
+      var btn = $('#stSimpan'); btn.disabled = true;
+      var payload = {
+        Jam_Masuk: $('#stMasuk').value, Jam_Pulang: $('#stPulang').value,
+        Toleransi_Menit: $('#stTol').value, Hari_Efektif_Sebulan: $('#stHari').value,
+        Nama_Sekolah: $('#skNama').value, Alamat_Sekolah: $('#lkAlamat').value,
+        Latitude: $('#lkLat').value, Longitude: $('#lkLng').value
+      };
+      if (logoChanged) payload.Logo_Data = logoData;
+      api('saveSettings', payload).then(function(res){
+        toast(res.message, 'ok');
+        logoChanged = false;
+        setBranding(brandFromSettings(res.settings));
+        paintMap();
+      }).catch(function(e){ if (e.code !== 'AUTH') toast(e.message, 'err'); })
+        .then(function(){ btn.disabled = false; });
+    };
+  });
+};
+
+/* ============================================================
+ *  INISIALISASI
+ * ============================================================ */
+document.addEventListener('DOMContentLoaded', function(){
+  $$('#roleTabs button').forEach(function(b){ b.onclick = function(){ setLoginRole(b.getAttribute('data-role')); }; });
+  $('#pwToggle').onclick = function(){
+    var p = $('#loginPw'); p.type = p.type === 'password' ? 'text' : 'password';
+  };
+  loadBranding();
+  var urlBox = $('#apiUrl');
+  urlBox.value = lsGet('absensi_api_url') || '';
+  if (DEFAULT_API_URL.indexOf('PASTE_') === 0 && !urlBox.value) $('#apiBox').open = true;
+  $('#saveApiUrl').onclick = function(){
+    var u = urlBox.value.trim();
+    if (u && !/^https:\/\/script\.google\.com\/.+\/exec/.test(u)) return toast('URL harus berformat https://script.google.com/macros/s/.../exec', 'err');
+    if (u) lsSet('absensi_api_url', u); else lsDel('absensi_api_url');
+    toast('URL API disimpan.', 'ok');
+  };
+
+  $('#loginForm').onsubmit = function(ev){
+    ev.preventDefault();
+    var err = $('#loginError'); err.hidden = true;
+    var btn = $('#loginBtn'); btn.disabled = true; btn.textContent = 'Memproses…';
+    session = null;
+    api('login', { userId: $('#loginId').value.trim(), password: $('#loginPw').value, role: loginRole }).then(function(r){
+      session = { token: r.token, user: r.user };
+      saveSession($('#rememberMe').checked);
+      showApp();
+    }).catch(function(e){
+      err.textContent = e.message; err.hidden = false;
+    }).then(function(){ btn.disabled = false; btn.textContent = 'Masuk'; });
+  };
+
+  $('#nav').onclick = function(ev){
+    var b = ev.target.closest('button[data-view]');
+    if (b) navigate(b.getAttribute('data-view'));
+  };
+  $('#logoutBtn').onclick = function(){ doLogout(); };
+  $('#logoutTop').onclick = function(){ doLogout(); };
+  $('#burger').onclick = function(){ document.body.classList.toggle('menu-open'); };
+  $('#overlay').onclick = function(){ document.body.classList.remove('menu-open'); };
+  $('#modalClose').onclick = closeModal;
+  $('#modal').onclick = function(ev){ if (ev.target === $('#modal')) closeModal(); };
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') closeModal(); });
+
+  // Pulihkan sesi
+  var s = loadSession();
+  if (s) {
+    session = s;
+    $('#loginScreen').hidden = true;
+    api('me').then(function(r){
+      session.user = r.user;
+      var remember = !!lsGet('absensi_session');
+      saveSession(remember);
+      showApp();
+    }).catch(function(e){
+      if (e.code !== 'AUTH') {
+        // gangguan jaringan: tetap masuk dengan data sesi tersimpan
+        showApp();
+        toast(e.message, 'err');
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>
